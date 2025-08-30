@@ -33,7 +33,7 @@ func deleteMovies(w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
 	for index, items := range movies {
 		if items.ID == params["id"] {
-			movies = append(movies[:index], movies[index:]...)
+			movies = append(movies[:index], movies[index+1:]...)
 			break
 		}
 	}
@@ -52,9 +52,15 @@ func createMovies(w http.ResponseWriter, r *http.Request) {
 func updateMovies(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-type", "application/json")
 	params := mux.Vars(r)
-	for _, items := range movies {
+	for index, items := range movies {
 		if items.ID == params["id"] {
-			
+			movies = append(movies[:index], movies[index+1:]...)
+			var movi Movies
+			_ = json.NewDecoder(r.Body).Decode(&movi)
+			movi.ID = params["id"]
+			movies = append(movies, movi)
+			json.NewEncoder(w).Encode(movies)
+			break
 		}
 	}
 }
@@ -79,10 +85,10 @@ func main() {
 	temp = Movies{ID: strconv.Itoa(rand.Int()), Isbn: "234", Title: "Gravity", Director: tempDirector}
 	movies = append(movies, temp)
 	r.HandleFunc("/movies", getMovies).Methods("GET")
-	r.HandleFunc("/movies/[id]", getMovie).Methods("GET")
+	r.HandleFunc("/movies/{id}", getMovie).Methods("GET")
 	r.HandleFunc("/movies", createMovies).Methods("POST")
-	r.HandleFunc("/movies/[id]", updateMovies).Methods("PUT")
-	r.HandleFunc("/movies/[id]", deleteMovies).Methods("DELETE")
+	r.HandleFunc("/movies/{id}", updateMovies).Methods("PUT")
+	r.HandleFunc("/movies/{id}", deleteMovies).Methods("DELETE")
 	fmt.Printf("Starting server at 8080")
 	log.Fatal(http.ListenAndServe(":8080", r))
 }
